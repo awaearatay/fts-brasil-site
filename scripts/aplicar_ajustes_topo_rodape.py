@@ -1,6 +1,7 @@
 """Aplica nas páginas da cópia estática os ajustes feitos no WordPress em 30/11/2026:
 - menu: clicar na palavra "Produtos" / "Produtos para Aviação" abre o submenu (celular) ou não navega (PC)
 - topo da Home e da A Empresa no celular: logo + nome centralizados e divisória branca entre os 4 cards
+- Home no celular: título "Produto em destaque" logo acima do vídeo e grade de marcas que nunca passa da tela (Safari/iPhone)
 - Home no celular: seção "Por que comprar conosco?" com espaçamento igual e itens centralizados
 - A Empresa no celular: margem lateral de 20px no texto institucional
 - rodapé: sem ícones de YouTube e LinkedIn; "FTS Brasil Ltda" centralizado; ícones sociais juntos e centralizados;
@@ -47,6 +48,25 @@ CSS = r'''
   .uagb-block-ef999784 .wp-block-uagb-image__figure::after { background-image:url(__R__wp-content/uploads/2026/06/DISTRIBUIDORAS-4.png); top:76%; width:63.2%; height:13%; background-size:158.228% 769.231%; background-position:11.9565% 87.3563%; }
 }
 
+/* FTS — Home mobile: o titulo "Produto em destaque" fica logo acima do video; no PC continua como estava */
+.fts-destaque-mobile{ display:none; }
+@media (max-width:781px){
+  .wp-block-uagb-advanced-heading.uagb-block-9666664e{ display:none !important; }
+  .entry-content p.fts-destaque-mobile, .fts-destaque-mobile{ display:block; margin:24px 0 8px !important; padding:0; font-family:Arial,Helvetica,sans-serif; font-size:20px; font-weight:700; line-height:1.3; color:#000; text-align:left; }
+  .fts-destaque-mobile + figure.wp-block-embed{ margin-top:0 !important; }
+}
+
+/* FTS — Marcas parceiras (celular): colunas nunca passam da tela, inclusive no Safari/iPhone */
+@media (max-width:800px){
+  .fts-marcas-section .fts-marcas-container .fts-marcas-grid{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .fts-marcas-section .fts-marcas-container .fts-marcas-grid .fts-marca-card{ min-width:0; max-width:100%; overflow:hidden; box-sizing:border-box; }
+  .fts-marcas-section .fts-marcas-container .fts-marcas-grid .fts-marca-card img,
+  .fts-marcas-section .fts-marcas-container .fts-marcas-grid .fts-marca-card svg{ min-width:0; max-width:100%; }
+}
+@media (max-width:560px){
+  .fts-marcas-section .fts-marcas-container .fts-marcas-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+
 __PORQUE__
 '''
 
@@ -85,6 +105,11 @@ for p in root.rglob('*.html'):
         miolo = bloco_css.sub('', m.group(2)).lstrip('\n')
         novo = INI + CSS.replace('__R__', base).replace('__PORQUE__', porque) + FIM + '\n\n'
         t = t[:m.start()] + m.group(1) + '\n' + novo + miolo + m.group(3) + t[m.end():]
+
+    # 1b) Home: titulo "Produto em destaque" extra (so celular) logo acima do video
+    if 'fts-destaque-mobile">' not in t:
+        t = re.sub(r'(<div class="wp-block-column[^"]*">\s*)(<figure class="wp-block-embed)',
+                   r'\1<p class="fts-destaque-mobile">PRODUTO EM DESTAQUE<br>CLIQUE AQUI E ASSISTA O VÍDEO</p>\2', t, count=1)
 
     # 2) Rodapé
     if 'filmach-copy-coluna' in t:
