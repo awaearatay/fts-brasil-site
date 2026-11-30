@@ -1,0 +1,41 @@
+/* FTS — "Por que comprar conosco?" — SOMENTE MOBILE (até 767px). PC não é afetado. */
+@media (max-width: 767px) {
+
+  /* Espaço único entre os 5 itens: 24px */
+  .wp-block-uagb-container.uagb-block-7ce8ce00 { padding-bottom: 12px !important; }
+  .wp-block-uagb-container.uagb-block-db16a1fd { display: none !important; } /* container vazio que somava ~40px */
+  .wp-block-uagb-container.uagb-block-f8dd0d02,
+  .wp-block-uagb-container.uagb-block-f8dd0d02 > .uagb-container-inner-blocks-wrap,
+  .wp-block-uagb-container.uagb-block-dc6e81b7,
+  .wp-block-uagb-container.uagb-block-dc6e81b7 > .uagb-container-inner-blocks-wrap { row-gap: 24px !important; }
+  .wp-block-uagb-container.uagb-block-dc6e81b7 { display: flex !important; flex-direction: column !important; align-items: stretch !important; width: 100% !important; }
+  .uagb-block-1d6b24ed, .uagb-block-3b8fa956 { width: 100% !important; }
+  .wp-block-uagb-container.uagb-block-253f9319 { padding-top: 12px !important; }
+  .wp-block-uagb-container.uagb-block-253f9319 .wp-block-columns { gap: 24px !important; row-gap: 24px !important; }
+  .wp-block-uagb-container.uagb-block-253f9319 .wp-block-column { margin: 0 !important; }
+
+  /* Centralizar ícone, título e texto nos 5 itens */
+  .uagb-block-1d6b24ed, .uagb-block-3b8fa956, .uagb-block-4196b9f3,
+  .uagb-block-d040c93f, .uagb-block-3517b2ee { text-align: center !important; }
+
+  .uagb-block-1d6b24ed .uagb-ifb-image-content, .uagb-block-3b8fa956 .uagb-ifb-image-content,
+  .uagb-block-4196b9f3 .uagb-ifb-image-content, .uagb-block-d040c93f .uagb-ifb-image-content,
+  .uagb-block-3517b2ee .uagb-ifb-image-content {
+    display: flex !important; justify-content: center !important; margin: 0 0 10px !important;
+  }
+  .uagb-block-1d6b24ed .uagb-ifb-image-content img, .uagb-block-3b8fa956 .uagb-ifb-image-content img,
+  .uagb-block-4196b9f3 .uagb-ifb-image-content img, .uagb-block-d040c93f .uagb-ifb-image-content img,
+  .uagb-block-3517b2ee .uagb-ifb-image-content img { display: block !important; margin: 0 auto !important; }
+
+  .uagb-block-1d6b24ed .uagb-ifb-title-wrap, .uagb-block-3b8fa956 .uagb-ifb-title-wrap,
+  .uagb-block-4196b9f3 .uagb-ifb-title-wrap, .uagb-block-d040c93f .uagb-ifb-title-wrap,
+  .uagb-block-3517b2ee .uagb-ifb-title-wrap { margin: 0 !important; }
+
+  .uagb-block-1d6b24ed .uagb-ifb-title, .uagb-block-3b8fa956 .uagb-ifb-title,
+  .uagb-block-4196b9f3 .uagb-ifb-title, .uagb-block-d040c93f .uagb-ifb-title,
+  .uagb-block-3517b2ee .uagb-ifb-title { text-align: center !important; margin: 0 0 8px !important; }
+
+  .uagb-block-1d6b24ed .uagb-ifb-desc, .uagb-block-3b8fa956 .uagb-ifb-desc,
+  .uagb-block-4196b9f3 .uagb-ifb-desc, .uagb-block-d040c93f .uagb-ifb-desc,
+  .uagb-block-3517b2ee .uagb-ifb-desc { text-align: center !important; margin: 0 !important; }
+}
