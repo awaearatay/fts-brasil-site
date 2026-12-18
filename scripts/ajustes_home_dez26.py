@@ -14,7 +14,8 @@ CSS = '''
 /* FTS — Topo: bandeiras BR/EUA com a mesma altura e alinhadas ao centro do cabeçalho */
 .site-header-primary-section-right .header-widget-area .widget{ margin-bottom:0 !important; }
 .site-header-primary-section-right .header-widget-area img.uag-image-1107,
-.site-header-primary-section-right .header-widget-area img.uag-image-1108{ height:44px !important; width:auto !important; display:block; }
+.site-header-primary-section-right .header-widget-area img.uag-image-1108{ width:62px !important; height:44px !important; max-width:none !important; display:block; object-fit:cover; object-position:center; }
+.site-header-primary-section-right .header-widget-area img.uag-image-1107{ object-position:left center; }
 '''
 bloco = re.compile(re.escape(INI) + r'.*?' + re.escape(FIM) + r'\n?', re.S)
 style_custom = re.compile(r'(<style id="wp-custom-css">)(.*?)(</style>)', re.S)
