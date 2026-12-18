@@ -85,3 +85,11 @@ for p in paginas:
     if t != old:
         p.write_text(t, encoding='utf-8'); n += 1
 print('páginas ajustadas:', n)
+
+# --- Sensores: caixa branca com texto branco "FTS BRASIL" (aparecia como retângulo vazio) ---
+import pathlib as _pl
+_p=_pl.Path(__file__).resolve().parent.parent/'site/catalogo-sensores/index.html'
+_s=_p.read_text(encoding='utf-8')
+_old='<div class="fts-logo-box"><span style="color:#fff;font-weight:700;font-size:15px;letter-spacing:.03em">FTS BRASIL</span></div>'
+if _old in _s:
+    _p.write_text(_s.replace(_old,''),encoding='utf-8'); print('sensores: caixa vazia removida')
