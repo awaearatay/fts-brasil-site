@@ -632,6 +632,7 @@ a.botao-animado, .botao-animado a {
           </div>
           <label class="fts-ct-check"><input type="checkbox" id="fts-ct-aceite" name="aceite"><span>Eu concordo em receber comunicações.</span></label>
           <p class="fts-ct-note">Ao informar meus dados, estou ciente das diretrizes da Política de Privacidade.</p>
+          <input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
           <button type="submit" class="fts-ct-submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>Enviar</button>
           <p class="fts-ct-status" id="fts-ct-status" role="status" aria-live="polite"></p>
         </form>
@@ -717,12 +718,33 @@ a.botao-animado, .botao-animado a {
   form.addEventListener('submit',function(e){
     e.preventDefault();
     if(!validate()){ status.className='fts-ct-status is-visible'; status.textContent='Confira os campos destacados e tente novamente.'; return; }
-    var f=form.elements, depto=f.departamento.value;
+    var f=form.elements, depto=f.departamento.value, btn=form.querySelector('.fts-ct-submit');
     var corpo='Nome: '+f.nome.value.trim()+'\nE-mail: '+f.email.value.trim()+'\nCelular: +55 '+f.celular.value.trim()+'\nDepartamento: '+depto+'\nAceita receber comunicações: '+(f.aceite.checked?'Sim':'Não')+'\n\nMensagem:\n'+f.mensagem.value.trim();
-    var url='mailto:ftsbrasil@ftsbrasil.com.br?subject='+encodeURIComponent('Contato pelo site – '+depto)+'&body='+encodeURIComponent(corpo);
-    status.className='fts-ct-status is-visible';
-    status.textContent='Abrindo o seu aplicativo de e-mail com a mensagem pronta para a FTS Brasil. É só confirmar o envio.';
-    window.location.href=url;
+    var assunto='Contato pelo site – '+depto;
+    function viaEmail(){
+      status.className='fts-ct-status is-visible';
+      status.textContent='Não foi possível enviar agora. Abrindo o seu aplicativo de e-mail com a mensagem pronta; é só confirmar o envio.';
+      window.location.href='mailto:ftsbrasil@ftsbrasil.com.br?subject='+encodeURIComponent(assunto)+'&body='+encodeURIComponent(corpo);
+    }
+    if(f._honey&&f._honey.value){ return; }
+    btn.disabled=true; status.className='fts-ct-status is-visible'; status.textContent='Enviando...';
+    fetch('https://formsubmit.co/ajax/ftsbrasil@ftsbrasil.com.br',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Accept':'application/json'},
+      body:JSON.stringify({
+        _subject:assunto, _template:'table', _captcha:'false',
+        Nome:f.nome.value.trim(), 'E-mail':f.email.value.trim(), email:f.email.value.trim(),
+        Celular:'+55 '+f.celular.value.trim(), Departamento:depto,
+        'Aceita receber comunicações':f.aceite.checked?'Sim':'Não',
+        Mensagem:f.mensagem.value.trim()
+      })
+    }).then(function(r){ return r.json().catch(function(){return {};}).then(function(d){ if(!r.ok||d.success==='false'||d.success===false) throw new Error('falha'); return d; }); })
+    .then(function(){
+      form.reset(); status.className='fts-ct-status is-visible';
+      status.textContent='Mensagem enviada com sucesso! A FTS Brasil retornará em breve.';
+    })
+    .catch(viaEmail)
+    .then(function(){ btn.disabled=false; });
   });
 })();
 </script>
