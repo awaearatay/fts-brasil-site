@@ -97,6 +97,8 @@ def lista(itens):
 
 def titulo_bairro(x):
     t = f'{x["foco"]} {x["em"]}'
+    if len(t) > 62:  # o Google corta títulos longos, e o bairro fica no fim
+        t = f'{x["foco"].split(" para ")[0]} {x["em"]}'
     return t + ' | FTS Brasil' if len(t) <= 52 else t
 
 
