@@ -7,7 +7,7 @@ from datetime import date
 from html import escape
 from pathlib import Path
 from urllib.parse import quote
-from bairros_dados import BAIRROS, REGIOES
+from bairros_dados import BAIRROS, PONTOS, REGIOES
 
 root = Path('site')
 BASE = 'https://www.ftsbrasil.com.br/'
@@ -80,6 +80,8 @@ def corpo_bairro(x):
         h.append(f'<div class="fts-area__uso"><h3>{titulo}</h3><p>{texto}</p><ul class="fts-area__links">{links}</ul></div>')
     h.append('<h2>Dúvidas comuns</h2>')
     h += [f'<div class="fts-area__uso"><h3>{q}</h3><p>{a}</p></div>' for q, a in x['faq']]
+    h += ['<h2>Praças e pontos conhecidos</h2>', '<p>Diga ao consultor qual destas referências fica mais perto do endereço de entrega:</p>',
+          '<ul class="fts-setor__list">' + ''.join(f'<li>{p}</li>' for p in PONTOS[x['slug']]) + '</ul>']
     h.append('<h2>Bairros relacionados</h2>')
     h.append('<ul class="fts-area__bairros">' + ''.join(f'<li><a href="../{s}/index.html">{POR_SLUG[s]["nome"]}</a></li>' for s in x['viz'])
              + '<li><a href="../index.html">Ver todas as áreas</a></li></ul>')
