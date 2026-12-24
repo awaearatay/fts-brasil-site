@@ -1,49 +1,43 @@
-"""Cria as páginas "Áreas Atendidas" (uma por bairro + a página índice) em site/areas-atendidas/.
-Textos em scripts/bairros_dados.py. Usa a página Serviços como molde (topo, menu, rodapé) e o visual das páginas de setor.
+"""Cria as páginas "Áreas Atendidas" em site/areas-atendidas/: uma por bairro, igual à página inicial, e a página índice.
+Cada página de bairro é a Home (site/index.html) com título, topo e alguns textos próprios, vindos de scripts/bairros_dados.py.
+O índice usa a página Serviços como molde e o visual das páginas de setor.
 Também põe o link "Áreas Atendidas" no rodapé da Home e de A Empresa, e inclui as páginas no sitemap.
-Idempotente. Uso: python scripts/criar_paginas_bairros.py"""
-import json, re
+Rodar de novo sempre que a Home mudar. Idempotente. Uso: python scripts/criar_paginas_bairros.py"""
+import json, re, shutil
 from datetime import date
 from html import escape
 from pathlib import Path
 from urllib.parse import quote
-from bairros_dados import BAIRROS, PONTOS, REGIOES
+from bairros_dados import BAIRROS, REGIOES
 
 root = Path('site')
 BASE = 'https://www.ftsbrasil.com.br/'
 PASTA = 'areas-atendidas'
 WA = 'https://wa.me/5521965457929?text='
-AV = 'catalogo-pecas-aviacao/'
-PRODUTOS = {
-    'valvulas': ('Válvulas industriais', 'catalogo-valvulas'), 'sensores': ('Sensores Sense', 'catalogo-sensores'),
-    'meio-ambiente': ('Mantas, cordões e kits absorventes', 'meio-ambiente'), 'servicos': ('Calibração e manutenção', 'servicos'),
-    'governo': ('Vendas a governo', 'vendas-governo'), 'aviacao': ('Produtos para aviação', 'catalogo-pecas-aviacao'),
-    'mangueiras': ('Mangueiras', AV + 'mangueiras'), 'manometros': ('Manômetros', AV + 'manometros'),
-    'instrumentos': ('Instrumentos, ferramentas e EPI', AV + 'instrumentos-ferramentas-epi'),
-    'engates': ('Engates rápidos', AV + 'engates-rapidos-adaptadores'), 'bombas': ('Bombas de transferência', AV + 'bombas-transferencia'),
-    'filtros': ('Filtros', AV + 'filtros-acessorios'), 'medidores': ('Medidores', AV + 'medidores'),
-    'bicos': ('Bicos de abastecimento', AV + 'bicos-abastecimento'), 'aterramento': ('Aterramento', AV + 'aterramento'),
-    'amostragem': ('Qualidade do combustível', AV + 'amostragem-qualidade-combustivel'), 'escadas': ('Escadas', AV + 'escadas'),
-    'deadman': ('Sistema Deadman', AV + 'sistema-deadman'), 'hidrante': ('Servidor de hidrante', AV + 'servidor-hidrante'),
-    'junta': ('Juntas giratórias', AV + 'junta-giratoria'), 'eletrico': ('Sistema elétrico', AV + 'sistema-eletrico'),
-    'pneumatico': ('Sistema pneumático', AV + 'sistema-pneumatico'), 'hidraulico': ('Sistema hidráulico', AV + 'sistema-hidraulico'),
-    'abracadeiras': ('Abraçadeiras', AV + 'abracadeiras'), 'aerodromos': ('Acessórios para aeródromos', AV + 'acessorios-aerodromos'),
-}
+RAIZ = '../../'  # caminho de uma página de bairro até a raiz do site
 POR_SLUG = {x['slug']: x for x in BAIRROS}
 
 css_setor = re.search(r"CSS = '''(.*?)'''", Path('scripts/criar_paginas_setores.py').read_text(encoding='utf-8'), re.S).group(1)
 CSS = css_setor + '''/* ===== ÁREAS ATENDIDAS (páginas de bairro) ===== */
 .fts-setor__card .fts-area__trilha{margin:0 0 14px;font-size:14.5px}
-.fts-setor__card .fts-area__trilha a,.fts-area__links a,.fts-area__bairros a{color:#1a56db;text-decoration:underline;text-underline-offset:3px}
-.fts-setor__card h2,.fts-setor__card h3{font-family:'Space Grotesk',system-ui,sans-serif!important;color:var(--navy);font-weight:700;text-transform:none;letter-spacing:normal}
-.fts-setor__card h2{margin:34px 0 14px;font-size:clamp(20px,2.4vw,26px);line-height:1.25}
-.fts-setor__card h3{margin:0 0 6px;font-size:18.5px;line-height:1.3}
-.fts-area__uso{padding:18px 0;border-top:1px solid #d5ddec}
-.fts-setor__card .fts-area__uso p{margin:0 0 8px}
-.fts-setor__card ul.fts-area__links,.fts-setor__card ul.fts-area__bairros{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 20px}
-.fts-area__links li,.fts-area__bairros li{margin:0;padding:0;font-size:16px;font-weight:500}
-.fts-area__links a,.fts-area__bairros a{display:inline-block;padding:6px 0}
+.fts-setor__card .fts-area__trilha a,.fts-area__bairros a{color:#1a56db;text-decoration:underline;text-underline-offset:3px}
+.fts-setor__card h2{font-family:'Space Grotesk',system-ui,sans-serif!important;color:var(--navy);font-weight:700;text-transform:none;letter-spacing:normal;margin:34px 0 14px;font-size:clamp(20px,2.4vw,26px);line-height:1.25}
+.fts-setor__card ul.fts-area__bairros{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 20px}
+.fts-area__bairros li{margin:0;padding:0;font-size:16px;font-weight:500}
+.fts-area__bairros a{display:inline-block;padding:6px 0}
 .fts-setor__card .fts-area__contato{margin-top:22px;font-size:16px}
+'''
+
+CSS_TOPO = '''<style>
+.fts-b{background:#fff;padding:22px 0 26px;text-align:center}
+.fts-b h1,.fts-b p,.fts-b a{font-family:'Space Grotesk',system-ui,sans-serif!important;text-transform:none}
+.fts-b__in{box-sizing:border-box;max-width:1200px;margin:0 auto;padding:0 24px}
+.fts-b h1{margin:0 0 8px;font-size:clamp(27px,3.4vw,42px);line-height:1.15;font-weight:700;color:#0b1a4a;letter-spacing:-.01em}
+.fts-b h1 span{color:#1a6fc4}
+.fts-b p{margin:0 auto;max-width:760px;font-size:17px;line-height:1.5;color:#334155}
+.fts-b .fts-b__trilha{margin:0 auto 10px;font-size:14px}
+.fts-b__trilha a,.fts-b__viz a{color:#1a56db;text-decoration:underline;text-underline-offset:3px}
+</style>
 '''
 
 
@@ -69,35 +63,17 @@ def moldura(raiz, img, miolo):
         '<div class="fts-setor__card">', *miolo, '</div>', '</section>', '</div>'])
 
 
-def corpo_bairro(x):
-    raiz = '../../'
-    h = [f'<p class="fts-area__trilha"><a href="{raiz}index.html">Início</a> › <a href="../index.html">Áreas atendidas</a> › {x["nome"]}</p>',
-         f'<h1>{x["foco"]} {x["em"]}</h1>', *(f'<p>{p}</p>' for p in x['intro']),
-         whats('Pedir cotação no WhatsApp', f'Olá! Estou {x["em"]} e gostaria de uma cotação.'),
-         f'<h2>Onde nossos produtos são usados {x["em"]}</h2>']
-    for titulo, texto, prods in x['usos']:
-        links = ''.join(f'<li><a href="{raiz}{PRODUTOS[p][1]}/index.html">{PRODUTOS[p][0]}</a></li>' for p in prods)
-        h.append(f'<div class="fts-area__uso"><h3>{titulo}</h3><p>{texto}</p><ul class="fts-area__links">{links}</ul></div>')
-    h.append('<h2>Dúvidas comuns</h2>')
-    h += [f'<div class="fts-area__uso"><h3>{q}</h3><p>{a}</p></div>' for q, a in x['faq']]
-    h += ['<h2>Praças e pontos conhecidos</h2>', '<p>Diga ao consultor qual destas referências fica mais perto do endereço de entrega:</p>',
-          '<ul class="fts-setor__list">' + ''.join(f'<li>{p}</li>' for p in PONTOS[x['slug']]) + '</ul>']
-    h.append('<h2>Bairros relacionados</h2>')
-    h.append('<ul class="fts-area__bairros">' + ''.join(f'<li><a href="../{s}/index.html">{POR_SLUG[s]["nome"]}</a></li>' for s in x['viz'])
-             + '<li><a href="../index.html">Ver todas as áreas</a></li></ul>')
-    h.append(contato(raiz))
-    return moldura(raiz, x['img'], h)
-
-
 def corpo_indice():
     raiz = '../'
     h = [f'<p class="fts-area__trilha"><a href="{raiz}index.html">Início</a> › Áreas atendidas</p>',
          '<h1>Válvulas, sensores e produtos para combustíveis no Rio de Janeiro</h1>',
-         '<p>A <strong>FTS Brasil</strong> atende empresas, condomínios, órgãos públicos e pessoa física em todas as regiões do Rio. Escolha o seu bairro para ver exemplos de uso dos produtos e respostas para dúvidas de compra.</p>',
+         '<p>A <strong>FTS Brasil</strong> atende empresas, condomínios, órgãos públicos e pessoa física em todas as regiões do Rio, na Baixada Fluminense e em Niterói. Escolha o seu bairro ou cidade.</p>',
          whats('Falar com o consultor', 'Olá! Gostaria de uma cotação de produtos da FTS Brasil.')]
-    for chave, nome, texto in REGIOES:
-        h += [f'<h2>{nome}</h2>', f'<p>{texto}</p>', '<ul class="fts-area__bairros">'
-              + ''.join(f'<li><a href="./{x["slug"]}/index.html">{x["nome"]}</a></li>' for x in BAIRROS if x['regiao'] == chave) + '</ul>']
+    for chave, nome in REGIOES.items():
+        da_regiao = [x for x in BAIRROS if x['regiao'] == chave]
+        if da_regiao:
+            h += [f'<h2>{nome}</h2>', '<ul class="fts-area__bairros">'
+                  + ''.join(f'<li><a href="./{x["slug"]}/index.html">{x["nome"]}</a></li>' for x in da_regiao) + '</ul>']
     h += ['<h2>Seu bairro não está na lista?</h2>', '<p>A FTS também atende outras cidades e estados. Informe o endereço e o produto na cotação, e o consultor confirma prazo e frete.</p>', contato(raiz)]
     return moldura(raiz, 'industrias', h)
 
@@ -112,31 +88,11 @@ def schema(slug, nome, titulo):
     return json.dumps({'@context': 'https://schema.org', '@graph': [org, pag, tri]}, ensure_ascii=False)
 
 
-molde = (root / 'servicos/index.html').read_text(encoding='utf-8')
-i0 = molde.index('<div class="entry-content clear" itemprop="text">')
-i1 = molde.index('</article>')
 HOJE = date.today().isoformat()
 
 
-def gravar(slug, nome, titulo, desc, corpo):
-    destino = root / PASTA / slug
-    destino.mkdir(parents=True, exist_ok=True)
-    t = molde[:i0] + '@@CORPO@@\n' + molde[i1:]
-    t = t.replace('Serviços | FTS Brasil', titulo).replace(BASE + 'servicos/', url(slug))
-    t = t.replace('sobre Serviços', 'sobre ' + nome)
-    ident = 'fts-area-' + (slug or 'indice')
-    t = t.replace('page-id-1114', 'page-id-' + ident).replace('post-1114', 'post-' + ident)
-    t = re.sub(r'\n?<meta (?:name="description"|property="og:description"|name="twitter:description")[^>]*>', '', t)
-    d = escape(desc)
-    t = t.replace('</title>', f'</title>\n<meta name="description" content="{d}">\n<meta property="og:description" content="{d}">\n<meta name="twitter:description" content="{d}">', 1)
-    t = re.sub(r'(<meta property="article:(?:published|modified)_time" content=")[^"]*', lambda m: m.group(1) + HOJE, t)
-    t, n = re.subn(r'(<script type="application/ld\+json" id="surerank-schema">).*?(</script>)', lambda m: m.group(1) + schema(slug, nome, titulo) + m.group(2), t, flags=re.S)
-    assert n == 1, 'schema do molde não encontrado'
-    t = re.sub(r'\s*(current-menu-item|current_page_item|current-menu-ancestor|current-menu-parent)(?=[\s"])', '', t)
-    t = t.replace(' aria-current="page"', '')
-    if slug:  # página um nível mais funda que o molde
-        t = t.replace('./../', '../').replace('../', '../../')
-    (destino / 'index.html').write_text(t.replace('@@CORPO@@', corpo), encoding='utf-8')
+def lista(itens):
+    return ', '.join(itens[:-1]) + ' e ' + itens[-1] if len(itens) > 1 else itens[0]
 
 
 def titulo_bairro(x):
@@ -144,11 +100,82 @@ def titulo_bairro(x):
     return t + ' | FTS Brasil' if len(t) <= 52 else t
 
 
-gravar('', 'Áreas Atendidas', 'Áreas Atendidas no Rio de Janeiro | FTS Brasil',
-       'Veja os bairros do Rio atendidos pela FTS Brasil: válvulas, sensores, produtos para combustíveis, aviação e contenção ambiental. Peça sua cotação.', corpo_indice())
+def descricao(x):
+    if x['desc']:
+        return x['desc']
+    d = f'{x["foco"]} {x["em"]}. ' + re.split(r'(?<=[.!?]) ', x['texto'])[0]
+    return d if len(d) <= 160 else f'{x["foco"]} {x["em"]}. Fale com a FTS Brasil e peça sua cotação pelo WhatsApp.'
+
+
+def sobe(u):  # caminho relativo da Home -> caminho a partir da página de bairro
+    return u if not u or re.match(r'(?:[a-z][a-z+.-]*:|/|#)', u, re.I) else RAIZ + u.removeprefix('./')
+
+
+def troca(t, antigo, novo):
+    assert t.count(antigo) == 1, f'trecho da Home mudou: {antigo}'
+    return t.replace(antigo, novo)
+
+
+# Home com os caminhos ajustados e sem o que é só dela
+casa = (root / 'index.html').read_text(encoding='utf-8')
+casa = re.sub(r'(\s(?:href|src)=")([^"]*)', lambda m: m[1] + sobe(m[2]), casa)
+casa = re.sub(r'(\ssrcset=")([^"]*)', lambda m: m[1] + ', '.join(sobe(p.strip()) for p in m[2].split(',')), casa)
+casa = re.sub(r'(url\(["\']?)([^)"\']*)', lambda m: m[1] + sobe(m[2]), casa)
+casa = casa.replace('"./wp-includes', f'"{RAIZ}wp-includes')  # caminho dentro de JSON
+casa = re.sub(r'(<meta property="og:image" content=")\./', lambda m: m[1] + BASE, casa)
+casa = re.sub(r'\s*(current-menu-item|current_page_item)(?=[\s"])', '', casa).replace(' aria-current="page"', '')
+casa = re.sub(r'<h1 class="screen-reader-text">.*?</h1>\n?', '', casa)
+if PASTA not in casa:
+    casa = re.sub(r'(<h4>MAPA DO SITE</h4>\s*<ul>)', rf'\1\n        <li><a href="{RAIZ}{PASTA}/index.html">Áreas Atendidas</a></li>', casa)
+
+
+def pagina_bairro(x):
+    nome, em, slug = x['nome'], x['em'], x['slug']
+    titulo, d = titulo_bairro(x), escape(descricao(x))
+    t = re.sub(r'<title>.*?</title>', f'<title>{titulo}</title>', casa, count=1)
+    t = re.sub(r'(<meta (?:property="og:title"|name="twitter:title") content=")[^"]*', lambda m: m[1] + titulo, t)
+    t = re.sub(r'(<meta (?:name="description"|property="og:description"|name="twitter:description") content=")[^"]*', lambda m: m[1] + d, t)
+    t = troca(t, f'<link rel="canonical" href="{BASE}">', f'<link rel="canonical" href="{url(slug)}">')
+    t = troca(t, f'<meta property="og:url" content="{BASE}">', f'<meta property="og:url" content="{url(slug)}">')
+    t = re.sub(r'(<meta property="article:(?:published|modified)_time" content=")[^"]*', lambda m: m[1] + HOJE, t)
+    t = re.sub(r'(<script type="application/ld\+json" id="surerank-schema">).*?(</script>)', lambda m: m[1] + schema(slug, nome, titulo) + m[2], t, flags=re.S)
+    t = troca(t, f'informações sobre  {BASE}"', f'informações sobre produtos {em}."')
+    paineis = '<div class="wp-block-uagb-container uagb-block-5f7501b5'
+    t = troca(t, paineis, CSS_TOPO + f'<section class="fts-b"><div class="fts-b__in"><p class="fts-b__trilha"><a href="{RAIZ}index.html">Início</a> / '
+              f'<a href="../index.html">Áreas atendidas</a> / {nome}</p><h1>{x["foco"]} <span>{em}</span></h1><p>{x["topo"]}</p></div></section>\n' + paineis)
+    texto = x['texto'] + f' Atendemos empresas e pessoa física {em}, inclusive perto destes pontos: {lista(x["pontos"])}.'
+    viz = [f'<a href="../{s}/index.html">{POR_SLUG[s]["nome"]}</a>' for s in x['viz'] if s in POR_SLUG]
+    if viz:
+        texto += f'<br><span class="fts-b__viz">Veja também: {lista(viz)}.</span>'
+    t = troca(t, 'Produtos de Qualidade com Suporte Técnico Full Time<br>Explore nosso vasto portfólio de produtos que atendem às suas necessidades tecnológicas diárias.', texto)
+    t = troca(t, 'Gostaria%20de%20solicitar%20o%20cat%C3%A1logo%20de%20produtos%20da%20FTS%20Brasil.', quote(f'Estou {em} e gostaria de solicitar o catálogo de produtos da FTS Brasil.', safe=''))
+    t = troca(t, 'a sua mercadoria chega rapidinho até você.', f'a sua mercadoria chega rapidinho até você {em}.')
+    destino = root / PASTA / slug
+    destino.mkdir(parents=True, exist_ok=True)
+    (destino / 'index.html').write_text(t, encoding='utf-8')
+
+
+def pagina_indice():
+    molde = (root / 'servicos/index.html').read_text(encoding='utf-8')
+    titulo = 'Áreas Atendidas no Rio de Janeiro | FTS Brasil'
+    d = 'Veja os bairros e cidades do Rio atendidos pela FTS Brasil: válvulas, sensores, produtos para combustíveis, aviação e contenção ambiental. Peça sua cotação.'
+    t = molde[:molde.index('<div class="entry-content clear" itemprop="text">')] + corpo_indice() + '\n' + molde[molde.index('</article>'):]
+    t = t.replace('Serviços | FTS Brasil', titulo).replace(BASE + 'servicos/', url()).replace('sobre Serviços', 'sobre Áreas Atendidas')
+    t = t.replace('page-id-1114', 'page-id-fts-area-indice').replace('post-1114', 'post-fts-area-indice')
+    t = re.sub(r'\n?<meta (?:name="description"|property="og:description"|name="twitter:description")[^>]*>', '', t)
+    t = t.replace('</title>', f'</title>\n<meta name="description" content="{d}">\n<meta property="og:description" content="{d}">\n<meta name="twitter:description" content="{d}">', 1)
+    t = re.sub(r'(<meta property="article:(?:published|modified)_time" content=")[^"]*', lambda m: m[1] + HOJE, t)
+    t = re.sub(r'(<script type="application/ld\+json" id="surerank-schema">).*?(</script>)', lambda m: m[1] + schema('', 'Áreas Atendidas', titulo) + m[2], t, flags=re.S)
+    t = re.sub(r'\s*(current-menu-item|current_page_item|current-menu-ancestor|current-menu-parent)(?=[\s"])', '', t).replace(' aria-current="page"', '')
+    (root / PASTA / 'index.html').write_text(t, encoding='utf-8')
+
+
+shutil.rmtree(root / PASTA, ignore_errors=True)  # a pasta é toda gerada por este script
+(root / PASTA).mkdir()
 (root / PASTA / 'areas.css').write_text(CSS, encoding='utf-8')
+pagina_indice()
 for x in BAIRROS:
-    gravar(x['slug'], x['nome'], titulo_bairro(x), x['desc'], corpo_bairro(x))
+    pagina_bairro(x)
 
 # link no "Mapa do site" do rodapé (Home e A Empresa)
 for rel, raiz in (('index.html', './'), ('about/index.html', './../')):
